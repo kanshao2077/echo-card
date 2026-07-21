@@ -58,20 +58,20 @@ h1 { margin-bottom: 0; font-family: "Songti SC", STSong, serif; font-size: 17px;
 .preview-stage { padding: 11px; border: 1px solid rgba(255,255,255,.06); border-radius: 14px; background: var(--night); box-shadow: 0 22px 50px rgba(46,36,28,.18); animation: stage-in 360ms ease-out both; }
 .stage-meta { display: flex; align-items: center; gap: 8px; height: 25px; padding: 0 2px 9px; color: rgba(245,239,226,.58); font-family: "Iowan Old Style", Baskerville, Georgia, serif; font-size: 8px; font-weight: 700; letter-spacing: .18em; }
 .stage-rule { flex: 1; height: 1px; background: rgba(245,239,226,.12); }
-.preview-viewport { position: relative; width: 100%; aspect-ratio: 3/4; overflow: hidden; border: 1px solid rgba(255,255,255,.12); border-radius: 4px; background: #d2ccc4; box-shadow: 0 8px 24px rgba(0,0,0,.25); }
+.preview-viewport { position: relative; width: 100%; height: auto; overflow: hidden; border: 1px solid rgba(255,255,255,.12); border-radius: 4px; background: #d2ccc4; box-shadow: 0 8px 24px rgba(0,0,0,.25); transition: height 180ms ease; }
 .preview-scaler { position: absolute; top: 0; left: 0; transform-origin: left top; }
 
 .share-card {
   position: relative; display: flex; flex-direction: column;
-  width: 1080px; height: 1440px; overflow: hidden;
+  width: 1080px; min-height: 1440px; overflow: hidden;
   padding: 96px 96px 82px;
   color: #211c18; background-color: #f5f2eb;
 }
 .card-question { display: flex; align-items: center; flex-direction: column; gap: 28px; margin-bottom: 44px; padding-bottom: 34px; border-bottom: 1px solid rgba(33,28,24,.17); }
 .card-question.is-empty { gap: 0; }
-.qa-mark { display: block; width: 252px; height: auto; object-fit: contain; filter: brightness(0); opacity: .74; }
+.qa-mark { display: block; width: 252px; height: auto; aspect-ratio: 331/136; object-fit: contain; filter: brightness(0); opacity: .74; }
 .question-copy { width: min(100%, 820px); margin: 0; color: inherit; font-family: "Songti SC", STSong, serif; font-size: 38px; font-weight: 650; line-height: 1.48; letter-spacing: .015em; text-align: center; overflow-wrap: anywhere; }
-.card-copy-frame { flex: 1; width: 100%; min-height: 0; overflow: hidden; }
+.card-copy-frame { flex: 1 0 auto; width: 100%; overflow: visible; }
 .card-copy { margin: 0; color: inherit; font-family: "Songti SC", STSong, SimSun, serif; font-weight: 600; line-height: 1.6; letter-spacing: .02em; overflow-wrap: anywhere; white-space: pre-wrap; }
 .card-credit { position: relative; display: flex; align-items: flex-end; align-self: stretch; justify-content: space-between; gap: 32px; width: 100%; min-height: 72px; margin-top: 52px; padding-top: 26px; font-size: 29px; font-weight: 650; letter-spacing: .02em; }
 .card-credit::before { position: absolute; top: 0; right: 0; width: 154px; height: 1px; background: rgba(33,28,24,.24); content: ""; }
@@ -87,13 +87,13 @@ h1 { margin-bottom: 0; font-family: "Songti SC", STSong, serif; font-size: 17px;
 .template-noir .card-credit::before { background: rgba(234,217,181,.34); }
 .template-noir .brand-logo { filter: brightness(0) invert(92%) sepia(18%) saturate(520%) hue-rotate(346deg) brightness(101%) contrast(91%); }
 
-.template-paper { color: #2f2a25; background-color: #f4f1ea; background-image: url("textures/paper-light.png"); background-position: center; background-size: cover; }
+.template-paper { color: #2f2a25; background-color: #f4f1ea; background-image: url("textures/paper-light.jpg"); background-position: center; background-size: cover; }
 .template-paper .card-copy { font-family: "Kaiti SC", STKaiti, KaiTi, "Songti SC", serif; font-weight: 700; line-height: 1.68; letter-spacing: .035em; }
 .template-paper .card-question { border-bottom-color: rgba(47,42,37,.14); }
 .template-paper .question-copy { font-family: "Kaiti SC", STKaiti, KaiTi, "Songti SC", serif; }
 .template-paper .card-credit::before { background: rgba(47,42,37,.2); }
 
-.template-ins { color: #171717; background-color: #d4d4d4; background-image: url("textures/ins-silver.png"); background-position: center; background-size: cover; box-shadow: inset 0 0 0 1px rgba(20,20,20,.12); }
+.template-ins { color: #171717; background-color: #d4d4d4; background-image: url("textures/ins-silver.jpg"); background-position: center; background-size: cover; box-shadow: inset 0 0 0 1px rgba(20,20,20,.12); }
 .template-ins .card-copy, .template-ins .question-copy { font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif; font-weight: 450; line-height: 1.54; letter-spacing: .004em; }
 .template-ins .question-copy { font-weight: 560; }
 .template-ins .card-question { border-bottom-color: rgba(23,23,23,.22); }
@@ -138,8 +138,8 @@ h1 { margin-bottom: 0; font-family: "Songti SC", STSong, serif; font-size: 17px;
 .template-swatch { width: 18px; height: 25px; flex: 0 0 auto; border: 1px solid rgba(33,29,25,.18); border-radius: 2px; background-size: cover; box-shadow: 0 2px 5px rgba(33,29,25,.12); }
 .swatch-editorial { background: #f5f2eb; }
 .swatch-noir { border-color: rgba(234,217,181,.28); background: #181a1b; }
-.swatch-paper { background: #f4f1ea url("textures/paper-light.png") center/cover; }
-.swatch-ins { border-color: rgba(33,29,25,.28); background: #d4d4d4 url("textures/ins-silver.png") center/cover; }
+.swatch-paper { background: repeating-linear-gradient(0deg, rgba(111,91,68,.08) 0 1px, transparent 1px 4px), #f4f1ea; }
+.swatch-ins { border-color: rgba(33,29,25,.28); background: linear-gradient(112deg, #8d8d8d 0%, #d7d7d7 48%, #f3f3f3 100%); }
 .swatch-custom { background: #e9e3da; background-position: center; background-size: cover; }
 .custom-background-row { display: flex; align-items: center; gap: 10px; margin-top: 9px; padding: 9px 10px; border: 1px solid var(--line); border-radius: 10px; background: rgba(249,246,240,.58); }
 .custom-background-row[hidden] { display: none; }
@@ -182,10 +182,10 @@ h1 { margin-bottom: 0; font-family: "Songti SC", STSong, serif; font-size: 17px;
 .input-field input { height: 42px; padding: 0 13px; border-radius: 9px; font-size: 12px; }
 
 .action-bar { position: fixed; right: 0; bottom: 0; left: 0; z-index: 30; display: grid; grid-template-columns: 1fr 52px; grid-template-rows: auto 50px; gap: 6px 8px; padding: 11px 16px 14px; border-top: 1px solid var(--line); background: rgba(245,241,233,.96); box-shadow: 0 -10px 32px rgba(46,37,30,.08); backdrop-filter: blur(18px) saturate(.9); }
-.action-tagline { grid-column: 1/-1; color: #81776e; font-family: "Songti SC", STSong, serif; font-size: 9px; font-weight: 650; letter-spacing: .08em; text-align: center; }
+.action-tagline { grid-column: 1/-1; color: #655c54; font-family: "Songti SC", STSong, serif; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-align: center; }
 .primary-action, .secondary-action { height: 50px; border-radius: 10px; cursor: pointer; transition: transform 150ms, opacity 150ms, background 150ms, box-shadow 150ms; }
 .primary-action { display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--night); color: #f7f1e7; background: var(--night); box-shadow: 0 9px 22px rgba(33,29,25,.18); font-size: 13px; font-weight: 750; letter-spacing: .06em; }
-.secondary-action { display: grid; place-items: center; border: 1px solid var(--line-strong); color: var(--ink); background: rgba(255,255,255,.48); font-family: "Iowan Old Style", Georgia, serif; font-size: 10px; font-weight: 750; letter-spacing: .06em; }
+.secondary-action { display: grid; place-items: center; border: 1px solid var(--line-strong); color: var(--ink); background: rgba(255,255,255,.48); font-size: 10px; font-weight: 750; letter-spacing: .04em; }
 .primary-action:hover:not(:disabled), .secondary-action:hover:not(:disabled) { transform: translateY(-1px); }
 .primary-action:disabled, .secondary-action:disabled { cursor: not-allowed; opacity: .38; box-shadow: none; }
 .notice { position: fixed; right: 16px; bottom: 96px; left: 16px; z-index: 40; display: flex; align-items: center; justify-content: center; min-height: 43px; padding: 10px 12px; border: 1px solid rgba(255,255,255,.1); border-radius: 10px; color: #f6f1e9; background: #29231f; box-shadow: 0 12px 28px rgba(33,28,24,.24); font-size: 11px; font-weight: 700; animation: notice-in 180ms ease-out; }

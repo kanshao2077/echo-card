@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  MAX_TEXT_LENGTH,
   canExport,
   densityFor,
   fontSizeFor,
@@ -26,14 +27,15 @@ test("signature has exactly one at sign", () => {
 
 test("font size stays inside MVP bounds", () => {
   assert.equal(fontSizeFor("短句"), 72);
-  assert.equal(fontSizeFor("字".repeat(600)), 38);
-  assert.equal(fontSizeFor("字".repeat(601)), 36);
+  assert.equal(fontSizeFor("字".repeat(106)), 64);
+  assert.equal(fontSizeFor("字".repeat(600)), 44);
+  assert.equal(fontSizeFor("字".repeat(2000)), 38);
 });
 
-test("export permits 1 to 600 characters", () => {
+test("export permits 1 to 2000 characters", () => {
   assert.equal(canExport(""), false);
-  assert.equal(canExport("字".repeat(600)), true);
-  assert.equal(canExport("字".repeat(601)), false);
+  assert.equal(canExport("字".repeat(MAX_TEXT_LENGTH)), true);
+  assert.equal(canExport("字".repeat(MAX_TEXT_LENGTH + 1)), false);
 });
 
 test("dense layout accounts for the question", () => {

@@ -4,6 +4,11 @@ export const SAMPLE_TEXT = `真正有价值的分享，不是把一整段聊天�
 
 而是从对话里挑出一句值得被记住的话，让它离开聊天窗口之后，依然清楚、好读，也愿意被人转发。`;
 
+export const CARD_WIDTH = 1080;
+export const CARD_MIN_HEIGHT = 1440;
+export const MAX_TEXT_LENGTH = 2000;
+export const MIN_FONT_SIZE = 38;
+
 export const PROVIDERS = {
   chatgpt: {
     label: "ChatGPT",
@@ -63,12 +68,13 @@ export function visibleLength(value = "") {
 
 export function fontSizeFor(value = "") {
   const length = visibleLength(value);
-  if (length <= 120) return 72;
-  if (length <= 220) return 62;
-  if (length <= 360) return 52;
-  if (length <= 480) return 44;
-  if (length <= 600) return 38;
-  return 36;
+  if (length <= 60) return 72;
+  if (length <= 120) return 64;
+  if (length <= 220) return 56;
+  if (length <= 360) return 50;
+  if (length <= 600) return 44;
+  if (length <= 1000) return 40;
+  return MIN_FONT_SIZE;
 }
 
 export function densityFor(text = "", question = "") {
@@ -80,7 +86,7 @@ export function densityFor(text = "", question = "") {
 
 export function canExport(text = "") {
   const length = visibleLength(text);
-  return length > 0 && length <= 600;
+  return length > 0 && length <= MAX_TEXT_LENGTH;
 }
 
 export function makeAttribution(config) {

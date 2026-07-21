@@ -1,6 +1,10 @@
 import {
+  CARD_MIN_HEIGHT,
+  CARD_WIDTH,
   DEFAULT_CONFIG,
   FONTS,
+  MAX_TEXT_LENGTH,
+  MIN_FONT_SIZE,
   PROVIDERS,
   SAMPLE_QUESTION,
   SAMPLE_TEXT,
@@ -17,9 +21,11 @@ const state = {
   ...DEFAULT_CONFIG,
   question: SAMPLE_QUESTION,
   text: SAMPLE_TEXT,
-  userSignature: "用户名",
-  template: "paper"
+  userSignature: "用户名"
 };
+
+let currentCardHeight = CARD_MIN_HEIGHT;
+let currentFontSize = fontSizeFor(state.text);
 
 const root = document.querySelector("#root");
 const asset = (path) => new URL(path, location.href).href;
@@ -35,7 +41,7 @@ root.innerHTML = `
     </header>
     <main class="workspace">
       <section class="preview-section" aria-labelledby="preview-title">
-        <div class="section-heading"><div><span class="section-index">01</span><h2 id="preview-title">预览</h2></div><span>3:4 · 1080 × 1440</span></div>
+        <div class="section-heading"><div><span class="section-index">01</span><h2 id="preview-title">预览</h2></div><span id="preview-size">3:4 · 1080 × 1440</span></div>
         <div class="preview-stage">
           <div class="stage-meta" aria-hidden="true"><span>LIVE PREVIEW</span><span class="stage-rule"></span><span>READY</span></div>
           <div class="preview-viewport"><div class="preview-scaler"></div></div>
@@ -52,7 +58,7 @@ root.innerHTML = `
         <label class="input-field question-field"><span>提问 <em>可选 · 自动识别后可修改</em></span><input id="question-input" maxlength="180" placeholder="这段回答是在回答什么问题？" type="text"></label>
         <label class="field-label" for="reply-text">回复文字<span id="text-counter"></span></label>
         <textarea class="text-editor" id="reply-text" placeholder="先在 ChatGPT 中划选一段有意思的回复" spellcheck="false"></textarea>
-        <p class="field-error" id="text-error" hidden>最多支持 600 字，请删减后再导出。</p>
+        <p class="field-error" id="text-error" hidden>最多支持 2000 字，请删减后再导出。</p>
         <div class="field-group"><span class="field-label">AI 来源</span><div class="provider-picker" role="radiogroup" aria-label="AI 来源"></div></div>
         <div class="field-group"><span class="field-label">模型名称<span>热门选项</span></span><div class="model-picker" role="radiogroup" aria-label="模型名称"></div><label class="input-field custom-model-field" hidden><span id="custom-model-label">其他型号</span><input id="custom-model-input" maxlength="32" placeholder="输入型号"></label></div>
         <label class="input-field user-signature-field"><span>用户署名</span><input id="signature-input" maxlength="18" placeholder="用户名" type="text"></label>
@@ -60,15 +66,16 @@ root.innerHTML = `
       </section>
     </main>
     <footer class="action-bar">
-      <span class="action-tagline">——｜分享你的 AI 回答</span>
-      <button class="primary-action" id="copy-button" type="button">复制图片</button>
-      <button aria-label="保存 PNG" class="secondary-action" id="save-button" title="保存 PNG" type="button">PNG</button>
+      <span class="action-tagline">分享你的 AI 回答</span>
+      <button class="primary-action" id="copy-button" type="button">复制到剪切板</button>
+      <button aria-label="下载 PNG" class="secondary-action" id="save-button" title="下载 PNG" type="button">下载</button>
     </footer>
   </div>`;
 
 const els = {
   viewport: document.querySelector(".preview-viewport"),
   scaler: document.querySelector(".preview-scaler"),
+  previewSize: document.querySelector("#preview-size"),
   templates: document.querySelector(".template-picker"),
   backgroundRow: document.querySelector(".custom-background-row"),
   backgroundButton: document.querySelector("#background-upload-button"),
@@ -96,7 +103,6 @@ function brandMarkup(provider, exportMode = false) {
 }
 
 function cardMarkup() {
-  const attribution = makeAttribution(state);
   const byline = makeExcerptByline(state.userSignature);
   const fontSize = fontSizeFor(state.text);
   const density = densityFor(state.text, state.question);
@@ -127,23 +133,49 @@ function populateCard(card) {
 function renderCard() {
   els.scaler.innerHTML = cardMarkup();
   populateCard(els.scaler.firstElementChild);
+  fitCard();
   syncScale();
   const length = visibleLength(state.text);
-  const size = fontSizeFor(state.text);
-  els.counter.textContent = `${length} 字 · ${size}px`;
+  const dimensions = `${CARD_WIDTH} × ${currentCardHeight}`;
+  els.counter.textContent = `${length} 字 · ${currentFontSize}px · ${dimensions}`;
+  els.previewSize.textContent = currentCardHeight === CARD_MIN_HEIGHT
+    ? `3:4 · ${dimensions}`
+    : `自适应长卡 · ${dimensions}`;
   const valid = canExport(state.text);
-  els.error.hidden = length <= 600;
-  els.text.classList.toggle("is-error", length > 600);
+  els.error.hidden = length <= MAX_TEXT_LENGTH;
+  els.text.classList.toggle("is-error", length > MAX_TEXT_LENGTH);
   els.copy.disabled = !valid;
   els.save.disabled = !valid;
+}
+
+function fitCard() {
+  const card = els.scaler.querySelector(".share-card");
+  const copy = card.querySelector(".card-copy");
+  let fontSize = fontSizeFor(state.text);
+  card.style.height = "auto";
+  card.style.minHeight = `${CARD_MIN_HEIGHT}px`;
+  copy.style.fontSize = `${fontSize}px`;
+
+  while (card.scrollHeight > CARD_MIN_HEIGHT && fontSize > MIN_FONT_SIZE) {
+    fontSize = Math.max(MIN_FONT_SIZE, fontSize - 2);
+    copy.style.fontSize = `${fontSize}px`;
+  }
+
+  const measuredHeight = Math.max(CARD_MIN_HEIGHT, card.scrollHeight);
+  currentCardHeight = Math.ceil(measuredHeight / 20) * 20;
+  currentFontSize = fontSize;
+  card.style.height = `${currentCardHeight}px`;
+  card.style.minHeight = `${currentCardHeight}px`;
 }
 
 function syncScale() {
   const width = els.viewport.clientWidth;
   if (!width) return;
-  els.scaler.style.width = "1080px";
-  els.scaler.style.height = "1440px";
-  els.scaler.style.transform = `scale(${width / 1080})`;
+  const scale = width / CARD_WIDTH;
+  els.scaler.style.width = `${CARD_WIDTH}px`;
+  els.scaler.style.height = `${currentCardHeight}px`;
+  els.scaler.style.transform = `scale(${scale})`;
+  els.viewport.style.height = `${currentCardHeight * scale}px`;
 }
 
 function button(group, label, value, selected, extraClass = "") {
@@ -241,7 +273,16 @@ selectHandler(els.providers, (value) => {
   renderCard();
 });
 selectHandler(els.models, (value) => { state.modelName = value; renderModels(); renderCard(); });
-selectHandler(els.fonts, (value) => { state.fontStyle = value; renderFonts(); renderCard(); });
+selectHandler(els.fonts, (value) => {
+  state.fontStyle = value;
+  renderFonts();
+  renderCard();
+  if (value === "mingchao") {
+    document.fonts.load('38px "Echo Huiwen Mincho"').then(() => {
+      if (state.fontStyle === "mingchao") renderCard();
+    });
+  }
+});
 
 els.question.addEventListener("input", (event) => { state.question = event.target.value; renderCard(); });
 els.text.addEventListener("input", (event) => { state.text = event.target.value; renderCard(); });
@@ -277,8 +318,10 @@ new ResizeObserver(syncScale).observe(els.viewport);
 
 const dataUrlCache = new Map();
 async function toDataUrl(url) {
+  if (url.startsWith("data:")) return url;
   if (dataUrlCache.has(url)) return dataUrlCache.get(url);
   const response = await fetch(url);
+  if (!response.ok) throw new Error(`资源加载失败：${response.status}`);
   const blob = await response.blob();
   const dataUrl = await new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -290,47 +333,177 @@ async function toDataUrl(url) {
   return dataUrl;
 }
 
-async function exportCss() {
-  let css = [...document.styleSheets].flatMap((sheet) => {
-    try { return [...sheet.cssRules].map((rule) => rule.cssText); } catch { return []; }
-  }).join("\n");
-  const paths = [
-    "textures/paper-light.png",
-    "textures/ins-silver.png",
-    "art/qa-mark.png",
-    "fonts/huiwen-mincho.otf"
-  ];
-  for (const path of paths) {
-    const absolute = asset(path);
-    const data = await toDataUrl(absolute);
-    css = css.split(absolute).join(data).split(`/${path}`).join(data).split(path).join(data);
+const imageCache = new Map();
+async function loadCanvasImage(url) {
+  if (imageCache.has(url)) return imageCache.get(url);
+  const promise = toDataUrl(url).then((dataUrl) => new Promise((resolve, reject) => {
+    const image = new Image();
+    image.onload = () => resolve(image);
+    image.onerror = reject;
+    image.src = dataUrl;
+  }));
+  imageCache.set(url, promise);
+  return promise;
+}
+
+function scaledRect(element, cardRect, scale) {
+  const rect = element.getBoundingClientRect();
+  return {
+    x: (rect.left - cardRect.left) / scale,
+    y: (rect.top - cardRect.top) / scale,
+    width: rect.width / scale,
+    height: rect.height / scale
+  };
+}
+
+function drawImageCover(context, image, width, height) {
+  const scale = Math.max(width / image.naturalWidth, height / image.naturalHeight);
+  const drawWidth = image.naturalWidth * scale;
+  const drawHeight = image.naturalHeight * scale;
+  context.drawImage(image, (width - drawWidth) / 2, (height - drawHeight) / 2, drawWidth, drawHeight);
+}
+
+async function drawTintedImage(context, element, cardRect, scale, color) {
+  const image = await loadCanvasImage(element.src);
+  const rect = scaledRect(element, cardRect, scale);
+  const buffer = document.createElement("canvas");
+  buffer.width = Math.max(1, Math.ceil(rect.width));
+  buffer.height = Math.max(1, Math.ceil(rect.height));
+  const bufferContext = buffer.getContext("2d");
+  bufferContext.drawImage(image, 0, 0, buffer.width, buffer.height);
+  bufferContext.globalCompositeOperation = "source-in";
+  bufferContext.fillStyle = color;
+  bufferContext.fillRect(0, 0, buffer.width, buffer.height);
+  context.save();
+  context.globalAlpha = Number.parseFloat(getComputedStyle(element).opacity) || 1;
+  context.drawImage(buffer, rect.x, rect.y, rect.width, rect.height);
+  context.restore();
+}
+
+function drawDomText(context, element, cardRect, scale) {
+  const node = [...element.childNodes].find((child) => child.nodeType === Node.TEXT_NODE);
+  if (!node?.textContent) return;
+  const style = getComputedStyle(element);
+  const fontSize = Number.parseFloat(style.fontSize);
+  context.save();
+  context.fillStyle = style.color;
+  context.globalAlpha = Number.parseFloat(style.opacity) || 1;
+  context.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+  context.textBaseline = "alphabetic";
+  const baselineAscent = context.measureText("国Ag").actualBoundingBoxAscent || fontSize * .82;
+  const lines = new Map();
+  let offset = 0;
+
+  for (const character of [...node.textContent]) {
+    const nextOffset = offset + character.length;
+    const range = document.createRange();
+    range.setStart(node, offset);
+    range.setEnd(node, nextOffset);
+    const rect = range.getBoundingClientRect();
+    offset = nextOffset;
+    if (!rect.width && !rect.height) continue;
+    const top = (rect.top - cardRect.top) / scale;
+    const key = Math.round(top * 2) / 2;
+    if (!lines.has(key)) lines.set(key, []);
+    lines.get(key).push({ character, x: (rect.left - cardRect.left) / scale });
   }
-  return css;
+
+  for (const [top, characters] of lines) {
+    const baseline = top + baselineAscent;
+    for (const item of characters) context.fillText(item.character, item.x, baseline);
+  }
+  context.restore();
+}
+
+function drawRule(context, x, y, width, color, thickness = 1) {
+  context.fillStyle = color;
+  context.fillRect(x, y, width, Math.max(1, thickness));
+}
+
+function drawPseudoRule(context, element, cardRect, scale) {
+  const rect = scaledRect(element, cardRect, scale);
+  const style = getComputedStyle(element, "::before");
+  const width = Number.parseFloat(style.width) || 0;
+  const height = Number.parseFloat(style.height) || 1;
+  const left = style.left === "auto" ? rect.width - width - (Number.parseFloat(style.right) || 0) : Number.parseFloat(style.left) || 0;
+  const top = Number.parseFloat(style.top) || 0;
+  context.save();
+  context.globalAlpha = (Number.parseFloat(getComputedStyle(element).opacity) || 1) * (Number.parseFloat(style.opacity) || 1);
+  drawRule(context, rect.x + left, rect.y + top, width, style.backgroundColor, height);
+  context.restore();
+}
+
+async function drawCardToCanvas(canvas) {
+  const card = els.scaler.querySelector(".share-card");
+  const cardRect = card.getBoundingClientRect();
+  const scale = cardRect.width / CARD_WIDTH;
+  const context = canvas.getContext("2d");
+  const cardStyle = getComputedStyle(card);
+  context.fillStyle = cardStyle.backgroundColor;
+  context.fillRect(0, 0, CARD_WIDTH, currentCardHeight);
+
+  const backgroundPath = state.template === "paper"
+    ? "textures/paper-light.jpg"
+    : state.template === "ins" ? "textures/ins-silver.jpg" : "";
+  if (backgroundPath) drawImageCover(context, await loadCanvasImage(asset(backgroundPath)), CARD_WIDTH, currentCardHeight);
+  if (state.template === "custom" && state.customBackground) {
+    drawImageCover(context, await loadCanvasImage(state.customBackground), CARD_WIDTH, currentCardHeight);
+    context.fillStyle = "rgba(250,248,244,.78)";
+    context.fillRect(0, 0, CARD_WIDTH, currentCardHeight);
+  }
+
+  if (state.template === "noir") {
+    context.strokeStyle = "rgba(234,217,181,.08)";
+    context.lineWidth = 4;
+    context.strokeRect(2, 2, CARD_WIDTH - 4, currentCardHeight - 4);
+  } else if (state.template === "ins") {
+    context.strokeStyle = "rgba(20,20,20,.12)";
+    context.lineWidth = 2;
+    context.strokeRect(1, 1, CARD_WIDTH - 2, currentCardHeight - 2);
+  }
+
+  const cardColor = cardStyle.color;
+  const question = card.querySelector(".card-question");
+  const questionRect = scaledRect(question, cardRect, scale);
+  const questionStyle = getComputedStyle(question);
+  const borderWidth = Number.parseFloat(questionStyle.borderBottomWidth) || 1;
+  drawRule(context, questionRect.x, questionRect.y + questionRect.height - borderWidth, questionRect.width, questionStyle.borderBottomColor, borderWidth);
+  await drawTintedImage(context, card.querySelector(".qa-mark"), cardRect, scale, cardColor);
+  const questionCopy = card.querySelector(".question-copy");
+  if (questionCopy) drawDomText(context, questionCopy, cardRect, scale);
+  drawDomText(context, card.querySelector(".card-copy"), cardRect, scale);
+
+  const credit = card.querySelector(".card-credit");
+  drawPseudoRule(context, credit, cardRect, scale);
+  const signature = card.querySelector(".user-signature");
+  if (signature) {
+    drawPseudoRule(context, signature, cardRect, scale);
+    drawDomText(context, signature, cardRect, scale);
+  }
+
+  const logo = card.querySelector(".brand-logo");
+  if (logo) {
+    await drawTintedImage(context, logo, cardRect, scale, cardColor);
+  } else {
+    const customMark = card.querySelector(".custom-brand-mark");
+    const markRect = scaledRect(customMark, cardRect, scale);
+    context.strokeStyle = getComputedStyle(customMark).borderColor;
+    context.lineWidth = 1;
+    context.beginPath();
+    context.arc(markRect.x + markRect.width / 2, markRect.y + markRect.height / 2, markRect.width / 2 - 1, 0, Math.PI * 2);
+    context.stroke();
+    drawDomText(context, customMark, cardRect, scale);
+  }
+  drawDomText(context, card.querySelector(".attribution"), cardRect, scale);
 }
 
 async function cardBlob() {
   await document.fonts.ready;
-  const card = els.scaler.querySelector(".share-card").cloneNode(true);
-  for (const img of card.querySelectorAll("img")) img.src = await toDataUrl(img.src);
-  const css = await exportCss();
-  const markup = new XMLSerializer().serializeToString(card);
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1440"><foreignObject width="100%" height="100%"><div xmlns="http://www.w3.org/1999/xhtml"><style>${css}</style>${markup}</div></foreignObject></svg>`;
-  const svgUrl = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml;charset=utf-8" }));
-  try {
-    const image = await new Promise((resolve, reject) => {
-      const img = new Image();
-      img.onload = () => resolve(img);
-      img.onerror = reject;
-      img.src = svgUrl;
-    });
-    const canvas = document.createElement("canvas");
-    canvas.width = 1080;
-    canvas.height = 1440;
-    canvas.getContext("2d").drawImage(image, 0, 0);
-    return await new Promise((resolve, reject) => canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error("PNG 生成失败")), "image/png"));
-  } finally {
-    URL.revokeObjectURL(svgUrl);
-  }
+  const canvas = document.createElement("canvas");
+  canvas.width = CARD_WIDTH;
+  canvas.height = currentCardHeight;
+  await drawCardToCanvas(canvas);
+  return await new Promise((resolve, reject) => canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error("PNG 生成失败")), "image/png"));
 }
 
 function notice(message, type = "success") {
