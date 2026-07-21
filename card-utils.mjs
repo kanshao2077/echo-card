@@ -32,7 +32,8 @@ export const TEMPLATES = [
   ["editorial", "米白"],
   ["noir", "黑金"],
   ["paper", "纸张"],
-  ["ins", "INS 白"]
+  ["ins", "INS 白"],
+  ["custom", "自定义"]
 ];
 
 export const FONTS = [
@@ -52,6 +53,7 @@ export const DEFAULT_CONFIG = {
   modelName: "",
   customModel: "",
   customName: "",
+  customBackground: "",
   fontStyle: "auto"
 };
 

@@ -31,7 +31,7 @@ root.innerHTML = `
         <img alt="回声卡" class="app-icon" src="${asset("icons/icon-48.png")}">
         <div><p class="eyebrow">ECHO CARD</p><h1>回声卡</h1></div>
       </div>
-      <div class="privacy-pill" title="内容只在本地浏览器中处理"><span>本地处理</span></div>
+      <a class="privacy-pill" href="https://www.kanshao2077.cn/contact/" target="_blank" rel="noreferrer"><span>联系作者</span></a>
     </header>
     <main class="workspace">
       <section class="preview-section" aria-labelledby="preview-title">
@@ -41,6 +41,11 @@ root.innerHTML = `
           <div class="preview-viewport"><div class="preview-scaler"></div></div>
         </div>
         <div class="template-picker" role="radiogroup" aria-label="卡片样式"></div>
+        <div class="custom-background-row" hidden>
+          <button class="background-upload-button" id="background-upload-button" type="button">选择背景图</button>
+          <span class="background-file-name" id="background-file-name">图片不会上传</span>
+          <input id="background-file-input" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+        </div>
       </section>
       <section class="editor-section" aria-labelledby="editor-title">
         <div class="section-heading"><div><span class="section-index">02</span><h2 id="editor-title">内容与署名</h2></div><span>EDIT</span></div>
@@ -50,8 +55,8 @@ root.innerHTML = `
         <p class="field-error" id="text-error" hidden>最多支持 600 字，请删减后再导出。</p>
         <div class="field-group"><span class="field-label">AI 来源</span><div class="provider-picker" role="radiogroup" aria-label="AI 来源"></div></div>
         <div class="field-group"><span class="field-label">模型名称<span>热门选项</span></span><div class="model-picker" role="radiogroup" aria-label="模型名称"></div><label class="input-field custom-model-field" hidden><span id="custom-model-label">其他型号</span><input id="custom-model-input" maxlength="32" placeholder="输入型号"></label></div>
-        <label class="input-field user-signature-field"><span>用户署名 <em>可选 · 显示为“摘录 · @用户名”</em></span><input id="signature-input" maxlength="18" placeholder="用户名" type="text"></label>
-        <div class="field-group"><span class="field-label">字体风格<span>汇文明朝体已内置</span></span><div class="font-picker" role="radiogroup" aria-label="字体风格"></div></div>
+        <label class="input-field user-signature-field"><span>用户署名</span><input id="signature-input" maxlength="18" placeholder="用户名" type="text"></label>
+        <div class="field-group"><span class="field-label">字体风格</span><div class="font-picker" role="radiogroup" aria-label="字体风格"></div></div>
       </section>
     </main>
     <footer class="action-bar">
@@ -65,6 +70,10 @@ const els = {
   viewport: document.querySelector(".preview-viewport"),
   scaler: document.querySelector(".preview-scaler"),
   templates: document.querySelector(".template-picker"),
+  backgroundRow: document.querySelector(".custom-background-row"),
+  backgroundButton: document.querySelector("#background-upload-button"),
+  backgroundFile: document.querySelector("#background-file-input"),
+  backgroundName: document.querySelector("#background-file-name"),
   question: document.querySelector("#question-input"),
   text: document.querySelector("#reply-text"),
   counter: document.querySelector("#text-counter"),
@@ -92,7 +101,10 @@ function cardMarkup() {
   const fontSize = fontSizeFor(state.text);
   const density = densityFor(state.text, state.question);
   const question = state.question.trim();
-  return `<article aria-label="AI 回复分享卡片预览" class="share-card template-${state.template} font-${state.fontStyle} ${density}">
+  const customStyle = state.template === "custom" && state.customBackground
+    ? ` style="--custom-background:url(${state.customBackground})"`
+    : "";
+  return `<article aria-label="AI 回复分享卡片预览" class="share-card template-${state.template} font-${state.fontStyle} ${density}"${customStyle}>
     <header class="card-question ${question ? "" : "is-empty"}">
       <img class="qa-mark" src="${asset("art/qa-mark.png")}" alt="Q&A" draggable="false">
       ${question ? `<p class="question-copy"></p>` : ""}
@@ -149,8 +161,13 @@ function renderTemplates() {
   els.templates.replaceChildren(...TEMPLATES.map(([value, label]) => {
     const el = button("template", label, value, state.template === value);
     el.innerHTML = `<span class="template-swatch swatch-${value}"></span><span>${label}</span>`;
+    if (value === "custom" && state.customBackground) {
+      el.querySelector(".template-swatch").style.backgroundImage = `linear-gradient(rgba(250,248,244,.35), rgba(250,248,244,.35)), url(${state.customBackground})`;
+    }
     return el;
   }));
+  els.backgroundRow.hidden = state.template !== "custom";
+  els.backgroundName.textContent = state.customBackground ? "已载入当前背景" : "图片不会上传";
 }
 
 function renderProviders() {
@@ -208,7 +225,12 @@ function selectHandler(container, callback) {
   });
 }
 
-selectHandler(els.templates, (value) => { state.template = value; renderTemplates(); renderCard(); });
+selectHandler(els.templates, (value) => {
+  state.template = value;
+  renderTemplates();
+  renderCard();
+  if (value === "custom" && !state.customBackground) els.backgroundFile.click();
+});
 selectHandler(els.providers, (value) => {
   state.provider = value;
   state.modelName = "";
@@ -228,6 +250,27 @@ els.customModel.addEventListener("input", (event) => {
   if (state.provider === "custom") state.customName = event.target.value;
   else state.customModel = event.target.value;
   renderCard();
+});
+
+els.backgroundButton.addEventListener("click", () => els.backgroundFile.click());
+els.backgroundFile.addEventListener("change", (event) => {
+  const file = event.target.files?.[0];
+  if (!file) return;
+  if (file.size > 10 * 1024 * 1024) {
+    notice("背景图不能超过 10MB", "error");
+    event.target.value = "";
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = () => {
+    state.customBackground = String(reader.result || "");
+    state.template = "custom";
+    renderTemplates();
+    renderCard();
+    els.backgroundName.textContent = file.name;
+  };
+  reader.onerror = () => notice("背景图读取失败，请换一张图片", "error");
+  reader.readAsDataURL(file);
 });
 
 new ResizeObserver(syncScale).observe(els.viewport);
