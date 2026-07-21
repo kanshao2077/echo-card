@@ -164,7 +164,7 @@ h1 { margin-bottom: 0; font-family: "Songti SC", STSong, serif; font-size: 17px;
 .font-option span { max-width: 100%; overflow: hidden; font-size: 10px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
 .font-option small { color: #92877d; font-size: 7px; font-weight: 650; }
 .font-sample-serif span { font-family: "Songti SC", STSong, serif; }
-.font-sample-mingchao span { font-family: "Echo Huiwen Mincho", Huiwen-mincho, "汇文明朝体", serif; font-weight: 400; }
+.font-sample-mingchao span { font-family: "Songti SC", STSong, serif; font-weight: 500; }
 .font-sample-sans span { font-family: "PingFang SC", "Microsoft YaHei", sans-serif; }
 .font-sample-kai span { font-family: "Kaiti SC", STKaiti, KaiTi, serif; }
 .input-field { display: grid; gap: 8px; margin-top: 17px; color: #49413a; font-size: 11px; font-weight: 750; letter-spacing: .025em; }
