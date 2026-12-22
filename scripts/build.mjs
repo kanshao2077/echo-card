@@ -11,7 +11,7 @@ const entries = [
   "styles.css",
   "art",
   "brands",
-  "fonts",
+  ...(process.argv[1]?.endsWith("build-extension.mjs") ? [] : ["fonts"]),
   "icons",
   "textures"
 ];

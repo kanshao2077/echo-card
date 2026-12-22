@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "回声卡 Echo Card",
+  "description": "选中网页文字，右键生成分享卡片。编辑提问、摘录与署名，在本机预览、复制图片或下载 PNG。",
+  "version": "0.1.0",
+  "minimum_chrome_version": "112",
+  "permissions": ["contextMenus", "storage"],
+  "icons": {"16":"icons/icon-16.png","32":"icons/icon-32.png","48":"icons/icon-48.png","128":"icons/icon-128.png"},
+  "action": {"default_title":"打开回声卡编辑器"},
+  "background": {"service_worker":"background.js","type":"module"},
+  "content_security_policy": {"extension_pages":"script-src 'self'; object-src 'none'; connect-src 'self'; img-src 'self' data: blob:; base-uri 'none'"}
+}

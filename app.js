@@ -24,6 +24,29 @@ const state = {
   userSignature: "用户名"
 };
 
+const inExtension = location.protocol === "chrome-extension:";
+let captureMessage = "";
+if (inExtension) {
+  const key = location.hash.slice(1);
+  if (key) history.replaceState(null, "", location.pathname);
+  state.userSignature = "";
+  if (key) {
+    state.question = "";
+    state.text = "";
+    try {
+      const value = (await chrome.storage.session.get(key))[key];
+      await chrome.storage.session.remove(key);
+      if (!value || Date.now() - value.time > 60000) throw new Error("expired");
+      state.text = value.text;
+      state.provider = value.provider;
+      if (value.provider === "custom") state.customName = "网页摘录";
+      if (value.truncated) captureMessage = "已保留选区前 4000 字，请摘选 2000 字以内导出。";
+    } catch {
+      captureMessage = "选区已失效，请重新选择或手动粘贴。";
+    }
+  }
+}
+
 let currentCardHeight = CARD_MIN_HEIGHT;
 let currentFontSize = fontSizeFor(state.text);
 
@@ -55,7 +78,7 @@ root.innerHTML = `
       </section>
       <section class="editor-section" aria-labelledby="editor-title">
         <div class="section-heading"><div><span class="section-index">02</span><h2 id="editor-title">内容与署名</h2></div><span>EDIT</span></div>
-        <label class="input-field question-field"><span>提问 <em>可选 · 自动识别后可修改</em></span><input id="question-input" maxlength="180" placeholder="这段回答是在回答什么问题？" type="text"></label>
+        <label class="input-field question-field"><span>提问 <em>可选 · 手动填写</em></span><input id="question-input" maxlength="180" placeholder="这段回答是在回答什么问题？" type="text"></label>
         <label class="field-label" for="reply-text">回复文字<span id="text-counter"></span></label>
         <textarea class="text-editor" id="reply-text" placeholder="先在 ChatGPT 中划选一段有意思的回复" spellcheck="false"></textarea>
         <p class="field-error" id="text-error" hidden>最多支持 2000 字，请删减后再导出。</p>
@@ -66,8 +89,8 @@ root.innerHTML = `
       </section>
     </main>
     <footer class="action-bar">
-      <span class="action-tagline">分享你的 AI 回答</span>
-      <button class="primary-action" id="copy-button" type="button">复制到剪切板</button>
+      <span class="action-tagline">${inExtension ? "选中文字，右键「用回声卡制作图片」" : "分享你的 AI 回答"}</span>
+      <button class="primary-action" id="copy-button" type="button">复制图片</button>
       <button aria-label="下载 PNG" class="secondary-action" id="save-button" title="下载 PNG" type="button">下载</button>
     </footer>
   </div>`;
@@ -143,6 +166,7 @@ function renderCard() {
     : `自适应长卡 · ${dimensions}`;
   const valid = canExport(state.text);
   els.error.hidden = length <= MAX_TEXT_LENGTH;
+  if (length > MAX_TEXT_LENGTH) els.error.textContent = "还需精简 " + (length - MAX_TEXT_LENGTH) + " 字才能导出。";
   els.text.classList.toggle("is-error", length > MAX_TEXT_LENGTH);
   els.copy.disabled = !valid;
   els.save.disabled = !valid;
@@ -297,6 +321,11 @@ els.backgroundButton.addEventListener("click", () => els.backgroundFile.click())
 els.backgroundFile.addEventListener("change", (event) => {
   const file = event.target.files?.[0];
   if (!file) return;
+  if (!["image/png","image/jpeg","image/webp"].includes(file.type)) {
+    notice("请选择 PNG、JPG 或 WebP 图片", "error");
+    event.target.value = "";
+    return;
+  }
   if (file.size > 10 * 1024 * 1024) {
     notice("背景图不能超过 10MB", "error");
     event.target.value = "";
@@ -548,3 +577,5 @@ els.save.addEventListener("click", () => withBusy(async () => {
 }));
 
 renderAll();
+
+if (captureMessage) notice(captureMessage, "info");
